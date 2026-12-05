@@ -287,6 +287,15 @@ def build_libffi(env: EnvMapping, dirs: Dirs, logfp: IO[str]) -> None:
     :param logfp: A handle for the log file
     :type logfp: file
     """
+    # libffi 3.8.2 added a pthread_atfork() call for the static-trampoline
+    # fork-safety fix (GHSA-7qx4-vhpx-x6qm).  Its configure doesn't notice
+    # it needs libpthread, so on toolchains where pthread_atfork lives in
+    # libpthread (e.g. ppbt's glibc 2.17 aarch64 cross toolchain) the
+    # resulting libffi.so.8 ends up with an undefined pthread_atfork
+    # symbol -> _ctypes fails to load at Python build time.  Force
+    # -pthread into the cc driver so it links libpthread unconditionally.
+    env = dict(env)
+    env["LDFLAGS"] = f"-pthread {env.get('LDFLAGS', '')}".strip()
     runcmd(
         [
             "./configure",
