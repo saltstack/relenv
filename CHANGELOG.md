@@ -1,3 +1,11 @@
+0.24.2
+======
+
+* Update libffi to 3.8.3
+* Update openssl to 3.5.10
+* Update xz to 5.8.5
+
+
 0.24.1
 ======
 
