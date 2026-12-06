@@ -1,3 +1,36 @@
+0.24.2
+======
+
+* Update openssl to 3.5.10 (security).  Fixes 10 Low-severity CVEs:
+  CVE-2026-35190 (TLS 1.3 key-share OOB read with Suite B),
+  CVE-2026-84785 (unbounded QUIC out-of-order fragment reassembly),
+  CVE-2026-84786 (NULL deref in non-SMTP DANE clients),
+  CVE-2026-88822 (uninitialized stack data in QUIC peer detection),
+  CVE-2026-88823 (AES-GCM-SIV AAD forgery after zero-length AAD update),
+  CVE-2026-95691 (use-after-free on retransmitted QUIC CRYPTO frames),
+  CVE-2026-95692 (OOB read + bad IV in AES-GCM-SIV),
+  CVE-2026-107493 (use-after-free in ``PEM_X509_INFO_read_bio_ex``),
+  CVE-2026-107494 (unbounded QUIC ``RETIRE_CONNECTION_ID`` queue), and
+  CVE-2026-107496 (infinite loop in ``CMS_encrypt`` with EC group order 1).
+* Update libffi to 3.8.3 (security, supersedes the 3.8.2 fixes).  Hardens
+  the static trampoline and dual-mapped closure allocators against file
+  substitution, descriptor reuse, fork, exec, and unbounded growth
+  (GHSA-26w4-x7cp-hqrf, GHSA-c53h-r358-jq5p, GHSA-crmr-jj5p-g9m9,
+  GHSA-jcw7-j6f7-7f6c, GHSA-jrcv-gw2r-69p2, GHSA-p4qf-9qp5-wr7m,
+  GHSA-vxrh-9x7w-f873, GHSA-x484-2v5q-wpf4); rejects deeply-nested and
+  degenerate aggregates in ``ffi_prep_cif`` and the raw API
+  (GHSA-rg7h-586f-j3jq, GHSA-r9g2-p4xg-w9rm, GHSA-jv63-53jg-w9c4,
+  GHSA-93cv-5wh7-x97j, GHSA-8m94-mxq7-rgvq); stops leaking stale stack
+  bytes into struct results via unused argument registers
+  (GHSA-vw6q-85pv-vhgp); plus architecture-specific memory-safety and
+  calling-convention fixes on x86, AArch64/ARM, PowerPC, MIPS, SPARC,
+  RISC-V, LoongArch, Darwin, and AIX.
+* Update xz to 5.8.5 (security).  Fixes GHSA-vhhh-g38j-pr8q, a
+  data-corruption bug in the LZMA2 encoder; if triggered with a dictionary
+  size below 64 KiB, the encoder may read a few bytes before the start of
+  an array.  Found via code analysis, no in-the-wild reports.
+
+
 0.24.1
 ======
 
