@@ -128,12 +128,20 @@ jobs:
           # conclusion in {SUCCESS, SKIPPED, NEUTRAL}.  ``gh pr checks``
           # with ``--required`` would be stricter, but this repo's branch
           # protection doesn't enumerate required checks individually.
+          #
+          # Exclude this workflow's own check_run from the count: when
+          # the ``pull_request_review`` trigger fires us, this merge job
+          # is itself an in-progress check_run on the PR, and a naive
+          # "any status != COMPLETED" test counts us as waiting on
+          # ourselves.  That loop never resolves because nothing
+          # re-fires auto-merge after it completes.
           ci_state="$(
             gh pr view "${PR_NUMBER}" \
               --json statusCheckRollup \
-              --jq '[
+              --jq --arg self "${GITHUB_WORKFLOW}" '[
                 .statusCheckRollup[]
                 | select(.status != null)
+                | select((.workflowName // "") != $self)
                 | {status: .status, conclusion: .conclusion}
               ]'
           )"
