@@ -213,7 +213,8 @@
   "3.13.18": "a1b6893ae86049fe445cbc3e241fdbf11963d9f2",
   "3.13.17": "a78f50da4775605757cb0b424fc9b28e98dde8a2",
   "3.12.16": "ebda7010e59dcdd245729a573d0a44bb8c7ca06e",
-  "3.11.18": "b7c1ced0dd102f4f30c4de79e3c7fe52c9bdec8a"
+  "3.11.18": "b7c1ced0dd102f4f30c4de79e3c7fe52c9bdec8a",
+  "3.14.11": "5d778606a037d85f9555a698d5d427d61c201dee"
  },
  "dependencies": {
   "perl": {
@@ -407,6 +408,16 @@
     "url": "https://sqlite.org/2026/sqlite-autoconf-{version}.tar.gz",
     "sha256": "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e",
     "sqliteversion": "3540100",
+    "platforms": [
+     "linux",
+     "darwin",
+     "win32"
+    ]
+   },
+   "3.55.0.0": {
+    "url": "https://sqlite.org/2026/sqlite-autoconf-{version}.tar.gz",
+    "sha256": "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8",
+    "sqliteversion": "3550000",
     "platforms": [
      "linux",
      "darwin",
