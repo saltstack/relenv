@@ -1,3 +1,20 @@
+0.24.4
+======
+
+* Pin ``ppbt`` floor to ``>=0.2.3`` across all ``[toolchain]`` /
+  ``[toolchain-cross-*]`` extras.  Picks up the patchelf 0.18.0 ->
+  0.19.3 bump shipped in ppbt 0.2.3 (``ppbt`` + both cross packages),
+  which fixes NixOS/patchelf#446 -- ``--set-rpath`` on an ELF with a
+  large symbol table and a writable ``.dynamic`` could append a new
+  ``PT_LOAD`` whose virtual address didn't satisfy
+  ``(VirtAddr - Offset) % Align == 0``; glibc 2.34+ (Rocky Linux 9,
+  Photon OS 4, Amazon Linux 2) rejected such ELFs at load time with
+  ``ELF load command address/offset not properly aligned``.  Observed
+  downstream on pyzmq's ``_zmq.so`` (bundled libzmq + libsodium,
+  writable ``.dynamic`` from CPython 3.14's sysconfig
+  ``-Wl,-z,relro``) in salt's 3008.x onedir builds.
+
+
 0.24.3
 ======
 
