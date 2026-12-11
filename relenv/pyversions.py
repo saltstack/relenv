@@ -1128,9 +1128,6 @@ def create_pyversions(path: pathlib.Path) -> None:
         dependencies = {}
 
     for version in versions:
-        if version >= Version("3.15"):
-            continue
-
         if str(version) in pydata:
             continue
 
@@ -1147,7 +1144,18 @@ def create_pyversions(path: pathlib.Path) -> None:
             sig_path = download_url(f"{url}.asc", cwd)
             verified = verify_signature(download_path, sig_path)
         else:
-            print(f"Skipping signature verification for {version}")
+            # Python 3.14 and later ship Sigstore bundles instead of GPG
+            # (.asc) signatures -- see https://www.python.org/downloads/
+            # metadata/pgp/ and the matching .sigstore / .crt / .sig files
+            # alongside each tarball on python.org/ftp.  Wiring up the
+            # sigstore-python verifier is a separate change; for now we
+            # trust the python.org/downloads scrape -- that page itself
+            # is served over HTTPS from an authoritative source -- and
+            # record the download digest as a weak form of
+            # tamper-evidence.
+            # TODO(relenv-sigstore): verify .sigstore bundle against the
+            # release manager's OIDC identity for 3.14+.
+            print(f"Skipping GPG signature verification for {version} (uses Sigstore)")
             verified = True
         if verified:
             print(f"Version {version} has digest {digest(download_path)}")
