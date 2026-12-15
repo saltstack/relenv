@@ -640,7 +640,17 @@ def build_python(env: EnvMapping, dirs: Dirs, logfp: IO[str]) -> None:
         fp.write("*disabled*\n_tkinter\nnsl\nnis\n")
     for _ in ["LDFLAGS", "CFLAGS", "CPPFLAGS", "CXX", "CC"]:
         env.pop(_)
-    runcmd(["make", "-j8"], env=env, stderr=logfp, stdout=logfp)
+    make_args = ["make", "-j8"]
+    if env.get("RELENV_PY_MAJOR_VERSION") == "3.15":
+        # CPython 3.15's Lib/test/test_sqlite3/test_cli.py Completion
+        # tests were written against pre-3.55 SQLite tab-completion
+        # output ("AVG(1)"); relenv bundles SQLite 3.55+, whose
+        # completion now inserts a space after '(' ("AVG( 1)"), so
+        # test_complete_functions fails and the PGO profile-run-stamp
+        # target aborts.  Exclude test_sqlite3 from the PGO task for
+        # 3.15 only, until upstream CPython catches up with SQLite.
+        make_args.append("PROFILE_TASK=-m test --pgo -x test_sqlite3")
+    runcmd(make_args, env=env, stderr=logfp, stdout=logfp)
     runcmd(["make", "install"], env=env, stderr=logfp, stdout=logfp)
 
     # RELENVCROSS=relenv/_build/aarch64-linux-gnu  relenv/_build/x86_64-linux-gnu/bin/python3 -m ensurepip
