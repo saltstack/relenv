@@ -1,3 +1,14 @@
+0.24.5
+======
+
+* Add support for Python 3.15.  Ships 3.15.0 - 3.15.3.  See #358 for
+  the full matrix, PGO workaround, Sigstore verification (CPython
+  dropped GPG signing from 3.14 onward, PEP 761), and the per-package
+  xfail list for third-party deps that haven't published cp315 wheels
+  yet (M2Crypto, pyzmq 23/25, cryptography 39/40/42, pip 24.2).
+* Update krb5 to 1.22.4
+
+
 0.24.4
 ======
 
