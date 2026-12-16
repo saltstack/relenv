@@ -19,7 +19,7 @@ import uuid
 import packaging
 import pytest
 
-from relenv.common import build_arch, get_triplet
+from relenv.common import Version, build_arch, get_triplet
 
 from .conftest import get_build_version
 
@@ -329,7 +329,7 @@ def test_pip_install_salt_w_static_requirements(pipexec, pyexec, build, tmp_path
     if sys.platform == "darwin" and salt_branch in ["3006.x"]:
         pytest.xfail("Known failure")
 
-    for py_version in ("3.11", "3.12", "3.13", "3.14"):
+    for py_version in ("3.11", "3.12", "3.13", "3.14", "3.15"):
         if build_version.startswith(py_version):
             pytest.xfail(f"{py_version} builds fail.")
 
@@ -393,7 +393,7 @@ def test_pip_install_salt_w_static_requirements(pipexec, pyexec, build, tmp_path
 
 @pytest.mark.parametrize("salt_branch", ["3006.x", "master"])
 def test_pip_install_salt_w_package_requirements(pipexec, pyexec, tmp_path, salt_branch, build_version):
-    for py_version in ("3.11", "3.12", "3.13", "3.14"):
+    for py_version in ("3.11", "3.12", "3.13", "3.14", "3.15"):
         if build_version.startswith(py_version):
             pytest.xfail(f"{py_version} builds fail.")
 
@@ -512,6 +512,12 @@ def test_pip_install_pyzmq(
 
     if pyzmq_version == "23.2.0" and "3.14" in build_version:
         pytest.xfail(f"{pyzmq_version} does not install on 3.14")
+
+    if pyzmq_version == "23.2.0" and "3.15" in build_version:
+        pytest.xfail(f"{pyzmq_version} does not install on 3.15")
+
+    if pyzmq_version == "25.1.2" and "3.15" in build_version:
+        pytest.xfail(f"{pyzmq_version} does not install on 3.15")
 
     if pyzmq_version == "23.2.0" and sys.platform == "darwin":
         pytest.xfail("pyzmq 23.2.0 fails on macos arm64")
@@ -1037,6 +1043,12 @@ def test_pip_install_m2crypto_relenv_ssl(
     if ssl_version >= (3, 5) and m2crypto_version in ["0.38.0", "0.44.0"]:
         pytest.xfail("Openssl Needs newer m2crypto")
 
+    if minor_version == "3.15" and m2crypto_version == "0.46.0":
+        # M2Crypto 0.46.0 uses PyWeakref_GET_OBJECT, which was
+        # removed from the C API in Python 3.15.  Re-enable once
+        # upstream M2Crypto ships a 3.15-compatible release.
+        pytest.xfail("M2Crypto 0.46.0 pre-dates Python 3.15 C API changes")
+
     _install_ppbt(pyexec)
 
     p = subprocess.run(
@@ -1107,7 +1119,9 @@ def test_shebangs(pipexec, build, minor_version):
     path = build / "bin" / "pip3"
     assert path.exists()
     assert validate_shebang(path)
-    if minor_version not in ["3.13", "3.14"]:
+    # cgi was removed from the stdlib in 3.13 (PEP 594); everything
+    # from 3.13 forward no longer ships cgi.py, so skip the check.
+    if Version(minor_version) < Version("3.13"):
         path = build / "lib" / f"python{minor_version}" / "cgi.py"
         assert path.exists()
         assert validate_shebang(path)
@@ -1149,6 +1163,13 @@ def test_moving_pip_installed_c_extentions(pipexec, pyexec, build, minor_version
 @pytest.mark.skip_unless_on_linux
 @pytest.mark.parametrize("cryptography_version", ["40.0.1", "39.0.2"])
 def test_cryptography_rpath(pyexec, pipexec, build, minor_version, cryptography_version):
+    if minor_version == "3.15":
+        # cryptography 39.x / 40.x pre-date Python 3.15; they don't
+        # publish 3.15 wheels and their Rust bindings don't build
+        # cleanly against the 3.15 C API.  Re-enable when the pinned
+        # cryptography versions in the test matrix are bumped to
+        # ones that ship 3.15 wheels.
+        pytest.xfail(f"cryptography {cryptography_version} pre-dates Python 3.15")
     _install_ppbt(pyexec)
 
     def find_library(path, search):
@@ -1502,6 +1523,11 @@ def test_install_with_target_shebang(pipexec, build, minor_version):
 
 @pytest.mark.skip_unless_on_linux
 def test_install_shebang_pip_24_2(pipexec, build, minor_version):
+    if minor_version == "3.15":
+        # pip 24.2 (mid-2024) pre-dates Python 3.15 and its dep
+        # resolver trips on 3.15 metadata; xfail until a 3.15-aware
+        # pip pin exists for this coverage.
+        pytest.xfail("pip 24.2 pre-dates Python 3.15")
     subprocess.run(
         [str(pipexec), "install", "--upgrade", "pip==24.2"],
         check=True,
@@ -1615,6 +1641,12 @@ def test_install_with_target_no_ignore_installed(pipexec, pyexec, build, build_v
         # the "already satisfied: cffi" assertion below.
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
+    elif build_version.startswith("3.15"):
+        # Mirror the 3.14 pins; both are the earliest cffi/pygit2
+        # releases shipping abi3 wheels compatible with the newer
+        # CPython C API.
+        cffi = "cffi==2.0.0"
+        pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.14"):
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
@@ -1660,6 +1692,12 @@ def test_install_with_target_ignore_installed(pipexec, pyexec, build, build_vers
         # and its METADATA pins ``cffi>=2.0``.  Pre-installing anything
         # older would be re-upgraded during the pygit2 install and defeat
         # the "already satisfied: cffi" assertion below.
+        cffi = "cffi==2.0.0"
+        pygit2 = "pygit2==1.19.2"
+    elif build_version.startswith("3.15"):
+        # Mirror the 3.14 pins; both are the earliest cffi/pygit2
+        # releases shipping abi3 wheels compatible with the newer
+        # CPython C API.
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.14"):
