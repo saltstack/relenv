@@ -1642,11 +1642,13 @@ def test_install_with_target_no_ignore_installed(pipexec, pyexec, build, build_v
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.15"):
-        # Mirror the 3.14 pins; both are the earliest cffi/pygit2
-        # releases shipping abi3 wheels compatible with the newer
-        # CPython C API.
+        # pygit2 1.21.0 is the first release to publish cp315 wheels
+        # for linux x86_64 (manylinux_2_26 / 2_28); the 1.19.x line
+        # only shipped cp311-abi3 wheels that pip refuses to pick up
+        # for 3.15, so pip falls through to a source build that
+        # needs libgit2 headers (not installed on the runner).
         cffi = "cffi==2.0.0"
-        pygit2 = "pygit2==1.19.2"
+        pygit2 = "pygit2==1.21.0"
     elif build_version.startswith("3.14"):
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
@@ -1695,11 +1697,13 @@ def test_install_with_target_ignore_installed(pipexec, pyexec, build, build_vers
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.15"):
-        # Mirror the 3.14 pins; both are the earliest cffi/pygit2
-        # releases shipping abi3 wheels compatible with the newer
-        # CPython C API.
+        # pygit2 1.21.0 is the first release to publish cp315 wheels
+        # for linux x86_64 (manylinux_2_26 / 2_28); the 1.19.x line
+        # only shipped cp311-abi3 wheels that pip refuses to pick up
+        # for 3.15, so pip falls through to a source build that
+        # needs libgit2 headers (not installed on the runner).
         cffi = "cffi==2.0.0"
-        pygit2 = "pygit2==1.19.2"
+        pygit2 = "pygit2==1.21.0"
     elif build_version.startswith("3.14"):
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
