@@ -224,6 +224,7 @@ def test_pip_install_salt_git(pipexec, build, build_dir, pyexec, build_version):
         or "3.12" in build_version
         or "3.13" in build_version
         or "3.14" in build_version
+        or "3.15" in build_version
     ):
         pytest.xfail("Salt git install fails on Windows (setup.py tries to install missing man pages)")
     if sys.platform == "darwin" and "3.12" in build_version:
@@ -232,6 +233,8 @@ def test_pip_install_salt_git(pipexec, build, build_dir, pyexec, build_version):
         pytest.xfail("Salt does not work with 3.13+ on macos yet")
     if sys.platform == "darwin" and "3.14" in build_version:
         pytest.xfail("Salt does not work with 3.14 on macos yet")
+    if sys.platform == "darwin" and "3.15" in build_version:
+        pytest.xfail("Salt does not support Python 3.15 yet")
 
     _install_ppbt(pyexec)
 
@@ -1231,6 +1234,13 @@ def test_cryptography_rpath(pyexec, pipexec, build, minor_version, cryptography_
 @pytest.mark.skip_unless_on_darwin
 @pytest.mark.parametrize("cryptography_version", ["42.0.5", "40.0.1"])
 def test_cryptography_rpath_darwin(pipexec, build, minor_version, cryptography_version):
+    if minor_version == "3.15":
+        # cryptography 40.x / 42.x pre-date Python 3.15.  Source
+        # builds against the 3.15 C API via PyO3 fail, and no
+        # 3.15 wheels exist for these versions.  Re-enable when
+        # the pinned versions in this matrix are bumped to ones
+        # that ship cp315 wheels.
+        pytest.xfail(f"cryptography {cryptography_version} pre-dates Python 3.15")
     # def find_library(path, search):
     #    for root, dirs, files in os.walk(path):
     #        for fname in files:
@@ -1642,12 +1652,15 @@ def test_install_with_target_no_ignore_installed(pipexec, pyexec, build, build_v
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.15"):
-        # pygit2 1.21.0 is the first release to publish cp315 wheels
-        # for linux x86_64 (manylinux_2_26 / 2_28); the 1.19.x line
-        # only shipped cp311-abi3 wheels that pip refuses to pick up
-        # for 3.15, so pip falls through to a source build that
-        # needs libgit2 headers (not installed on the runner).
-        cffi = "cffi==2.0.0"
+        # cffi 2.1.0 is the first release with cp315 wheels on PyPI
+        # (macOS included); 2.0.0 is wheel-less on 3.15 and pip
+        # falls through to a source build that fails on the macOS
+        # runner's Command Line Tools libffi layout.
+        # pygit2 1.21.0 is the first release with cp315 wheels (all
+        # of linux x86_64, macOS universal, win_amd64, win_arm64);
+        # earlier releases only ship cp311-abi3 wheels that pip
+        # refuses to pick up for cp315.
+        cffi = "cffi==2.1.0"
         pygit2 = "pygit2==1.21.0"
     elif build_version.startswith("3.14"):
         cffi = "cffi==2.0.0"
@@ -1697,12 +1710,15 @@ def test_install_with_target_ignore_installed(pipexec, pyexec, build, build_vers
         cffi = "cffi==2.0.0"
         pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.15"):
-        # pygit2 1.21.0 is the first release to publish cp315 wheels
-        # for linux x86_64 (manylinux_2_26 / 2_28); the 1.19.x line
-        # only shipped cp311-abi3 wheels that pip refuses to pick up
-        # for 3.15, so pip falls through to a source build that
-        # needs libgit2 headers (not installed on the runner).
-        cffi = "cffi==2.0.0"
+        # cffi 2.1.0 is the first release with cp315 wheels on PyPI
+        # (macOS included); 2.0.0 is wheel-less on 3.15 and pip
+        # falls through to a source build that fails on the macOS
+        # runner's Command Line Tools libffi layout.
+        # pygit2 1.21.0 is the first release with cp315 wheels (all
+        # of linux x86_64, macOS universal, win_amd64, win_arm64);
+        # earlier releases only ship cp311-abi3 wheels that pip
+        # refuses to pick up for cp315.
+        cffi = "cffi==2.1.0"
         pygit2 = "pygit2==1.21.0"
     elif build_version.startswith("3.14"):
         cffi = "cffi==2.0.0"
