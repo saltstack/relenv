@@ -226,7 +226,14 @@ def test_pip_install_salt_git(pipexec, build, build_dir, pyexec, build_version):
         or "3.14" in build_version
         or "3.15" in build_version
     ):
-        pytest.xfail("Salt git install fails on Windows (setup.py tries to install missing man pages)")
+        # Salt itself builds cleanly; the install fails because
+        # Salt's requirements pull in pymssql, whose source build
+        # needs FreeTDS's sqlfront.h on the system include path.
+        # The GH-hosted Windows runners don't ship it, so pip can't
+        # satisfy the dep tree.  (The previous comment claimed a
+        # setup.py man-page issue, which was true for an older Salt
+        # tag but is no longer the failure mode.)
+        pytest.xfail("Salt deps pull in pymssql; FreeTDS headers absent on runner")
     if sys.platform == "darwin" and "3.12" in build_version:
         pytest.xfail("Salt does not work with 3.12 on macos yet")
     if sys.platform == "darwin" and ("3.13" in build_version or "3.14" in build_version):
@@ -234,7 +241,7 @@ def test_pip_install_salt_git(pipexec, build, build_dir, pyexec, build_version):
     if sys.platform == "darwin" and "3.14" in build_version:
         pytest.xfail("Salt does not work with 3.14 on macos yet")
     if sys.platform == "darwin" and "3.15" in build_version:
-        pytest.xfail("Salt does not support Python 3.15 yet")
+        pytest.xfail("Salt does not work with 3.15 on macos yet")
 
     _install_ppbt(pyexec)
 
