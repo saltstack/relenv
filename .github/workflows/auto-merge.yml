@@ -135,16 +135,23 @@ jobs:
           # "any status != COMPLETED" test counts us as waiting on
           # ourselves.  That loop never resolves because nothing
           # re-fires auto-merge after it completes.
-          ci_state="$(
-            gh pr view "${PR_NUMBER}" \
-              --json statusCheckRollup \
-              --jq --arg self "${GITHUB_WORKFLOW}" '[
-                .statusCheckRollup[]
-                | select(.status != null)
-                | select((.workflowName // "") != $self)
-                | {status: .status, conclusion: .conclusion}
-              ]'
+          # ``gh``'s ``--jq`` flag accepts only a single argument -- the
+          # filter expression.  Earlier attempts to pass
+          # ``--jq --arg self "${GITHUB_WORKFLOW}" '<filter>'`` caused
+          # ``gh pr view`` to see ``--arg``, ``self``, the workflow name,
+          # and the filter as four positional args and exit with
+          # "accepts at most 1 arg(s), received 4".  Pull raw JSON via
+          # ``gh`` and pipe it through a separate ``jq`` where ``--arg``
+          # actually works.
+          ci_state_raw="$(
+            gh pr view "${PR_NUMBER}" --json statusCheckRollup
           )"
+          ci_state="$(echo "${ci_state_raw}" | jq --arg self "${GITHUB_WORKFLOW}" '[
+            .statusCheckRollup[]
+            | select(.status != null)
+            | select((.workflowName // "") != $self)
+            | {status: .status, conclusion: .conclusion}
+          ]')"
           not_done="$(echo "${ci_state}" | jq '[.[] | select(.status != "COMPLETED")] | length')"
           failed="$(echo "${ci_state}" | jq '[.[] | select(.status == "COMPLETED" and (.conclusion // "" | ascii_upcase | . != "SUCCESS" and . != "SKIPPED" and . != "NEUTRAL"))] | length')"
           if [ "${not_done}" -ne 0 ]; then
