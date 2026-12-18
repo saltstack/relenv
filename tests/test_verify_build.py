@@ -1603,16 +1603,23 @@ def test_install_with_target_cffi_versions(pipexec, pyexec, build, build_version
     env = os.environ.copy()
     env["RELENV_DEBUG"] = "yes"
     extras = build / "extras"
-    if build_version.startswith("3.14"):
+    if build_version.startswith("3.15"):
+        # cffi 2.1.0 is the first release with cp315 wheels on PyPI
+        # (linux/macOS/win); 2.0.0 and earlier are wheel-less on 3.15
+        # and source builds fail against the new C API.
+        cffi_version = "2.1.0"
+    elif build_version.startswith("3.14"):
         cffi_version = "2.0.0"
     else:
         cffi_version = "1.17.1"
     # cffi 1.14.6 / 1.16.0 have no Windows arm64 wheels on PyPI and their
     # source builds fail under the MSVC arm64 toolchain (arm64 support
-    # landed upstream in cffi 1.17). Skip the older-cffi coverage on
-    # win-arm64; the ``cffi_version`` path below still exercises the
-    # arm64-supported release.
-    old_cffi_supported = build_version[:4] not in ["3.13", "3.14"] and not (sys.platform == "win32" and arch == "arm64")
+    # landed upstream in cffi 1.17). Also neither ships cp315 wheels, so
+    # skip the older-cffi coverage on 3.15 too; the ``cffi_version`` path
+    # below still exercises the 3.15-supported release.
+    old_cffi_supported = build_version[:4] not in ["3.13", "3.14", "3.15"] and not (
+        sys.platform == "win32" and arch == "arm64"
+    )
     if old_cffi_supported:
         subprocess.run(
             [str(pipexec), "install", "cffi==1.14.6"],
