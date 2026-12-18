@@ -1,15 +1,32 @@
 name: Auto-Release
 
+# Fire a release workflow when main's HEAD is a "Release X.Y.Z" commit.
+#
+# Previous revision triggered on ``pull_request: types: [closed]`` with
+# a merged + ``automated-update`` label guard.  That inherited the PR's
+# head SHA as ``github.sha`` (the pre-squash commit on the deleted
+# auto-update-versions branch), so artifact tags landed on an orphaned
+# ref that ``git log main`` couldn't reach -- awkward for ``git
+# describe`` and provenance.  Switching to ``push: branches: [main]``
+# means ``github.sha`` is main's actual squash-merge commit.
+#
+# The ``startsWith(..., 'Release ')`` gate matches both:
+#   * squash-merge commits produced by merging automated-update PRs
+#     (title ``Release 0.24.5 (#359)`` etc.), and
+#   * human-authored release commits pushed directly to main.
+# Anything else on main (feature merges, hotfixes) is ignored.  A
+# false-positive push like "Release notes tweak" would still try to
+# release, but PyPI's ``skip-existing`` and the tag already existing
+# make the retry a no-op.
+
 on:
-  pull_request:
-    types:
-      - closed
+  push:
     branches:
       - main
 
 jobs:
   ci:
-    if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'automated-update')
+    if: startsWith(github.event.head_commit.message, 'Release ')
     name: Build and Release
     permissions:
       contents: write
