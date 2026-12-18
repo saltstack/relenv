@@ -1659,12 +1659,20 @@ def test_install_with_target_no_ignore_installed(pipexec, pyexec, build, build_v
     if sys.platform == "win32" and arch == "arm64":
         if build_version.startswith("3.10"):
             pytest.skip("pygit2 has no win_arm64 wheels for Python 3.10")
-        # pygit2 1.19.2 is the earliest release carrying win_arm64 wheels,
-        # and its METADATA pins ``cffi>=2.0``.  Pre-installing anything
-        # older would be re-upgraded during the pygit2 install and defeat
-        # the "already satisfied: cffi" assertion below.
-        cffi = "cffi==2.0.0"
-        pygit2 = "pygit2==1.19.2"
+        if build_version.startswith("3.15"):
+            # pygit2 1.19.2 only ships cp311-abi3 win_arm64 wheels which
+            # pip refuses for cp315; 1.21.0 is the first release with
+            # proper cp315 win_arm64 wheels, and it still pins cffi>=2.0.
+            # cffi 2.0.0 is wheel-less on 3.15 (see above); bump to 2.1.0.
+            cffi = "cffi==2.1.0"
+            pygit2 = "pygit2==1.21.0"
+        else:
+            # pygit2 1.19.2 is the earliest release carrying win_arm64 wheels,
+            # and its METADATA pins ``cffi>=2.0``.  Pre-installing anything
+            # older would be re-upgraded during the pygit2 install and defeat
+            # the "already satisfied: cffi" assertion below.
+            cffi = "cffi==2.0.0"
+            pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.15"):
         # cffi 2.1.0 is the first release with cp315 wheels on PyPI
         # (macOS included); 2.0.0 is wheel-less on 3.15 and pip
@@ -1717,12 +1725,20 @@ def test_install_with_target_ignore_installed(pipexec, pyexec, build, build_vers
     if sys.platform == "win32" and arch == "arm64":
         if build_version.startswith("3.10"):
             pytest.skip("pygit2 has no win_arm64 wheels for Python 3.10")
-        # pygit2 1.19.2 is the earliest release carrying win_arm64 wheels,
-        # and its METADATA pins ``cffi>=2.0``.  Pre-installing anything
-        # older would be re-upgraded during the pygit2 install and defeat
-        # the "already satisfied: cffi" assertion below.
-        cffi = "cffi==2.0.0"
-        pygit2 = "pygit2==1.19.2"
+        if build_version.startswith("3.15"):
+            # pygit2 1.19.2 only ships cp311-abi3 win_arm64 wheels which
+            # pip refuses for cp315; 1.21.0 is the first release with
+            # proper cp315 win_arm64 wheels, and it still pins cffi>=2.0.
+            # cffi 2.0.0 is wheel-less on 3.15 (see above); bump to 2.1.0.
+            cffi = "cffi==2.1.0"
+            pygit2 = "pygit2==1.21.0"
+        else:
+            # pygit2 1.19.2 is the earliest release carrying win_arm64 wheels,
+            # and its METADATA pins ``cffi>=2.0``.  Pre-installing anything
+            # older would be re-upgraded during the pygit2 install and defeat
+            # the "already satisfied: cffi" assertion below.
+            cffi = "cffi==2.0.0"
+            pygit2 = "pygit2==1.19.2"
     elif build_version.startswith("3.15"):
         # cffi 2.1.0 is the first release with cp315 wheels on PyPI
         # (macOS included); 2.0.0 is wheel-less on 3.15 and pip
