@@ -67,6 +67,22 @@ RELEASE_MANAGER_KEY_URLS = (
 
 ARCHIVE = "https://www.python.org/ftp/python/{version}/Python-{version}.{ext}"
 
+# Signing identities for CPython 3.14+ releases, per
+# https://www.python.org/downloads/metadata/sigstore/.  Keyed by the
+# ``major.minor`` string; each entry is ``(cert-identity, oidc-issuer)``
+# as consumed by ``sigstore.verify.policy.Identity``.  Starting with
+# PEP 761 (Python 3.14), GPG .asc signatures are no longer produced -- a
+# Sigstore bundle alongside the tarball is the only cryptographic
+# signature.  Add a row here whenever python.org publishes a new release
+# manager entry; a missing row for a 3.14+ release falls through to
+# "bundle present but no policy" and raises.
+SIGSTORE_SIGNING_IDENTITIES: dict[str, tuple[str, str]] = {
+    "3.14": ("hugo@python.org", "https://github.com/login/oauth"),
+    "3.15": ("hugo@python.org", "https://github.com/login/oauth"),
+    "3.16": ("savannah@python.org", "https://github.com/login/oauth"),
+    "3.17": ("savannah@python.org", "https://github.com/login/oauth"),
+}
+
 
 def _ref_version(x: str) -> Version:
     _ = x.split("Python ", 1)[1].split("<", 1)[0]
@@ -178,6 +194,51 @@ def digest(file: str | os.PathLike[str]) -> str:
     with open(file, "rb") as fp:
         hsh.update(fp.read())
     return hsh.hexdigest()
+
+
+def verify_sigstore_bundle(
+    artifact_path: str | os.PathLike[str],
+    bundle_path: str | os.PathLike[str],
+    identity: str,
+    issuer: str,
+) -> bool:
+    """Verify a Sigstore bundle produced for ``artifact_path``.
+
+    Starting with Python 3.14 (PEP 761) CPython releases ship a
+    ``.sigstore`` bundle alongside the tarball instead of a GPG
+    ``.asc`` signature.  Verification happens against the release
+    manager's OIDC identity listed at
+    https://www.python.org/downloads/metadata/sigstore/.
+
+    :param artifact_path: Downloaded Python tarball.
+    :param bundle_path: ``<tarball>.sigstore`` JSON bundle.
+    :param identity: Expected signer identity (e.g. ``hugo@python.org``).
+    :param issuer: OIDC issuer URL (e.g. ``https://github.com/login/oauth``).
+    :returns: True if the bundle verifies against ``identity``/``issuer``.
+    """
+    # sigstore is an optional runtime import; the auto-update workflow
+    # installs it, but end users running ``relenv versions --update`` on
+    # releases older than 3.14 don't need it.
+    try:
+        from sigstore.models import Bundle
+        from sigstore.verify import Verifier
+        from sigstore.verify.policy import Identity
+    except ImportError as exc:
+        print(f"sigstore package required for 3.14+ verification: {exc}")
+        return False
+
+    try:
+        with open(bundle_path) as fp:
+            bundle = Bundle.from_json(fp.read())
+        with open(artifact_path, "rb") as fp:
+            artifact = fp.read()
+        verifier = Verifier.production()
+        policy = Identity(identity=identity, issuer=issuer)
+        verifier.verify_artifact(input_=artifact, bundle=bundle, policy=policy)
+    except Exception as exc:  # noqa: BLE001 - sigstore surfaces many exc types
+        print(f"Sigstore verification failed: {exc}")
+        return False
+    return True
 
 
 def _main() -> None:
@@ -1128,9 +1189,6 @@ def create_pyversions(path: pathlib.Path) -> None:
         dependencies = {}
 
     for version in versions:
-        if version >= Version("3.15"):
-            continue
-
         if str(version) in pydata:
             continue
 
@@ -1147,8 +1205,22 @@ def create_pyversions(path: pathlib.Path) -> None:
             sig_path = download_url(f"{url}.asc", cwd)
             verified = verify_signature(download_path, sig_path)
         else:
-            print(f"Skipping signature verification for {version}")
-            verified = True
+            # PEP 761: Python 3.14+ ships Sigstore bundles instead of
+            # GPG signatures.  Look up the release manager's identity
+            # for this minor version from SIGSTORE_SIGNING_IDENTITIES
+            # and verify the bundle against it.
+            minor_key = f"{version.major}.{version.minor}"
+            policy = SIGSTORE_SIGNING_IDENTITIES.get(minor_key)
+            if policy is None:
+                raise Exception(
+                    f"No Sigstore signing identity configured for Python "
+                    f"{minor_key}; add an entry to "
+                    f"SIGSTORE_SIGNING_IDENTITIES after confirming it on "
+                    f"https://www.python.org/downloads/metadata/sigstore/"
+                )
+            bundle_path = download_url(f"{url}.sigstore", cwd)
+            identity, issuer = policy
+            verified = verify_sigstore_bundle(download_path, bundle_path, identity, issuer)
         if verified:
             print(f"Version {version} has digest {digest(download_path)}")
             pydata[str(version)] = digest(download_path)
