@@ -249,6 +249,13 @@
     "platforms": [
      "win32"
     ]
+   },
+   "5.42.3.2": {
+    "url": "https://github.com/StrawberryPerl/Perl-Dist-Strawberry/releases/download/SP_54232_64bit/strawberry-perl-{version}-64bit-portable.zip",
+    "sha256": "102f1c85d0b12e3e03931e07bf755a12d556726fac2f1a5f18f64f09f74f1cca",
+    "platforms": [
+     "win32"
+    ]
    }
   },
   "openssl": {
@@ -624,6 +631,13 @@
    "1.22.4": {
     "url": "https://kerberos.org/dist/krb5/1.22/krb5-{version}.tar.gz",
     "sha256": "f5e132ab96875c4baeadaa14073ee90c10af30da69c1be931a19410fd47cd06d",
+    "platforms": [
+     "linux"
+    ]
+   },
+   "1.22.5": {
+    "url": "https://kerberos.org/dist/krb5/1.22/krb5-{version}.tar.gz",
+    "sha256": "b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d",
     "platforms": [
      "linux"
     ]
